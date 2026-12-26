@@ -38,6 +38,15 @@
   #maker input{width:9.5em;background:#0d151d;color:var(--ink)}
   #maker button{background:#151009;border-color:#3a3020;color:var(--gold);cursor:pointer;font-size:14px}
 
+  #made{max-width:360px;margin:6px auto 6px;font-size:13px;color:var(--ink)}
+  #made[hidden],#madeShare[hidden]{display:none}
+  #made p{margin:4px 0}
+  #madeLink{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0d151d;border:1px solid var(--line);
+    border-radius:8px;padding:6px 10px;-webkit-user-select:all;user-select:all}
+  #madeOpen{color:#7ff0b4}
+  #madeShare{font:inherit;margin-left:12px;background:#151009;border:1px solid #3a3020;border-radius:8px;
+    padding:4px 10px;color:var(--gold);cursor:pointer}
+
   #stage{position:relative;flex:1 1 auto;min-height:0}
   #scene{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   #scene.drag{cursor:grabbing}
@@ -98,6 +107,11 @@
       <input id="makerName" type="text" maxlength="20" placeholder="받는 사람 이름" aria-label="받는 사람 이름" autocomplete="off">
       <button type="submit">링크 복사</button>
     </form>
+    <div id="made" hidden>
+      <p id="madeMsg" role="status"></p>
+      <input id="madeLink" type="text" readonly aria-label="만든 링크">
+      <p><a id="madeOpen">열어 보기</a><button id="madeShare" type="button" hidden>바로 보내기</button></p>
+    </div>
   </header>
 
   <div id="stage">
@@ -149,10 +163,24 @@
       const name = input.value.trim();
       if (!name) { input.focus(); return; }
       const link = location.origin + location.pathname + '?to=' + encodeURIComponent(name);
-      const button = maker.querySelector('button');
-      const done = function () { button.textContent = '복사했어요'; setTimeout(function () { button.textContent = '링크 복사'; }, 2000); };
-      const ask = function () { window.prompt('이 링크를 복사하세요', link); };
-      if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, ask); else ask();
+      const box = document.getElementById('madeLink');
+      const msg = document.getElementById('madeMsg');
+      const share = document.getElementById('madeShare');
+      box.value = link;
+      document.getElementById('madeOpen').href = link;
+      document.getElementById('made').hidden = false;
+      share.hidden = !navigator.share;
+      share.onclick = function () { navigator.share({ url: link }).catch(function () {}); };
+
+      // some in-app browsers block copying, so the link always stays on screen
+      const ok = function () { msg.textContent = '복사했어요. 그대로 붙여넣으면 돼요.'; };
+      const no = function () { msg.textContent = '자동 복사가 막혀 있어요. 아래 링크를 길게 눌러 복사하세요.'; };
+      input.blur();
+      box.focus(); box.select(); box.setSelectionRange(0, link.length);
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch (err) {}
+      if (copied) ok(); else no();
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(ok, function () {});
     });
   }
 
